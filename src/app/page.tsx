@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import AppFooter from './components/layout/AppFooter';
 import ComprehensiveEDFDashboard from './components/dashboard/ComprehensiveEDFDashboard';
 import PyodideEDFProcessor from './components/edf-processor/PyodideEDFProcessor';
 import SSVEPAnalysisTool from './components/ssvep-tool/SSVEPAnalysisTool';
@@ -43,190 +44,62 @@ export default function Home() {
   const [runningExperiment, setRunningExperiment] = useState<Record<string, unknown> | null>(null);
   const [experimentResults, setExperimentResults] = useState<Record<string, unknown>[]>([]);
 
-  const currentTabs = currentMode === 'developer' ? DeveloperTabs : ExperimentTabs;
-
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${
-      currentMode === 'developer' 
-        ? 'bg-[var(--dark-bg)]' 
-        : 'bg-gradient-to-br from-slate-50 to-blue-50'
-    }`}>
+    <div className="min-h-screen transition-colors duration-300 bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Header */}
       <header className="bg-[var(--navy)] text-white shadow-lg">
         <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Image
-                src="/assets/optoceutics_logo.jpeg"
-                alt="Optoceutics Logo"
-                width={48}
-                height={48}
-                className="rounded-lg"
-              />
-              <div>
-                <h1 className="text-2xl font-bold">EEG Research Platform</h1>
-                <p className="text-blue-200 text-sm">Advanced Neural Data Analysis</p>
-              </div>
-            </div>
-            
-            {/* Mode Toggle */}
-            <div className="bg-blue-800 rounded-lg p-1 flex">
-              <button
-                onClick={() => {
-                  setCurrentMode('edf-viewer');
-                  setActiveTab(0);
-                }}
-                disabled
-                className="px-3 py-2 rounded-md font-medium transition-all text-sm line-through opacity-50 cursor-not-allowed text-blue-300"
-              >
-                EDF Viewer
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentMode('browser');
-                  setActiveTab(0);
-                }}
-                className={`px-3 py-2 rounded-md font-medium transition-all text-sm ${
-                  currentMode === 'browser'
-                    ? 'bg-[var(--gold)] text-[var(--navy)] shadow-lg'
-                    : 'text-blue-200 hover:text-white hover:bg-blue-700'
-                }`}
-              >
-                Browser Python
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentMode('ssvep');
-                  setActiveTab(0);
-                }}
-                className={`px-3 py-2 rounded-md font-medium transition-all text-sm ${
-                  currentMode === 'ssvep'
-                    ? 'bg-[var(--gold)] text-[var(--navy)] shadow-lg'
-                    : 'text-blue-200 hover:text-white hover:bg-blue-700'
-                }`}
-              >
-                SSVEP Tool
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentMode('developer');
-                  setActiveTab(0);
-                }}
-                disabled
-                className="px-3 py-2 rounded-md font-medium transition-all text-sm line-through opacity-50 cursor-not-allowed text-blue-300"
-              >
-                Developer
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentMode('experiment');
-                  setActiveTab(0);
-                }}
-                className={`px-3 py-2 rounded-md font-medium transition-all text-sm ${
-                  currentMode === 'experiment'
-                    ? 'bg-[var(--gold)] text-[var(--navy)] shadow-lg'
-                    : 'text-blue-200 hover:text-white hover:bg-blue-700'
-                }`}
-              >
-                Experiment
-              </button>
+          <div className="flex items-center space-x-4">
+            <Image
+              src="/assets/brain-mri-scan-icon-line-260nw-2682091883.webp"
+              alt="EDF Analysis"
+              width={48}
+              height={48}
+              className="rounded-lg"
+            />
+            <div>
+              <h1 className="text-2xl font-bold">EEG analysis tool</h1>
+              <p className="text-blue-200 text-sm">Browser-based EEG file visualization and analysis tool</p>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content - Browser Python only */}
       <main className="container mx-auto px-6 py-8">
-        {/* Mode Description */}
         <div className="mb-8 text-center">
-          <h2 className={`text-3xl font-bold mb-4 ${
-            currentMode === 'developer' || currentMode === 'ssvep' || currentMode === 'browser' || currentMode === 'edf-viewer'
-              ? 'text-[var(--dark-text)]'
-              : 'text-[var(--navy)]'
-          }`}>
-            {currentMode === 'edf-viewer' ? 'EDF Viewer & Report Generator' :
-             currentMode === 'browser' ? 'Browser-Based Python Processing' :
-             currentMode === 'developer' ? 'Technical Dashboard' :
-             currentMode === 'ssvep' ? 'SSVEP Detection Tool' : 'Participant Interface'}
+          <h2 className="text-3xl font-bold mb-4 text-[var(--dark-text)]">
+            Browser-Based Python Processing
           </h2>
-          <p className={`max-w-3xl mx-auto ${
-            currentMode === 'developer' || currentMode === 'ssvep' || currentMode === 'browser' || currentMode === 'edf-viewer'
-              ? 'text-[var(--dark-text-secondary)]'
-              : 'text-gray-600'
-          }`}>
-            {currentMode === 'edf-viewer'
-              ? 'Drag and drop EDF files to visualize EEG data and annotations. Select specific time ranges for stimulation data analysis and generate professional PDF reports with predetermined layouts.'
-              : currentMode === 'browser'
-              ? 'Full Python-powered EEG analysis running entirely in your browser using WebAssembly. No server required, no file uploads, no size limits. Complete privacy with pyedflib, NumPy, SciPy, and scikit-learn.'
-              : currentMode === 'developer'
-              ? 'Comprehensive tools for EEG data collection, analysis, and visualization. Configure experiments, process signals, and generate insights.'
-              : currentMode === 'ssvep'
-              ? 'Automated SSVEP analysis and detection tool. Upload EDF files and CSV annotations to extract, synchronize, and analyze stimulation periods with power spectral density, SNR calculations, and comprehensive reporting.'
-              : 'Welcome to your experiment session. Follow the guided tasks and interact with the activities designed to capture neural responses.'
-            }
+          <p className="max-w-3xl mx-auto text-[var(--dark-text-secondary)]">
+            Full Python-powered EEG analysis running entirely in your browser using WebAssembly. No server required, no file uploads, no size limits. Complete privacy with pyedflib, NumPy, SciPy and MNE.
           </p>
         </div>
 
-        {/* Desktop Interface */}
-        {/* EDF Viewer Mode */}
-        {currentMode === 'edf-viewer' && (
-          <EDFViewerTool />
-        )}
+        <PyodideEDFProcessor />
 
-        {/* Browser Python Mode */}
-        {currentMode === 'browser' && (
-          <PyodideEDFProcessor />
-        )}
+        {/* DISABLED: EDF Viewer - kept for potential future use */}
+        {false && <EDFViewerTool />}
 
-        {/* SSVEP Tool Mode */}
-        {currentMode === 'ssvep' && (
-          <SSVEPAnalysisTool />
-        )}
+        {/* DISABLED: SSVEP Tool - kept for potential future use */}
+        {false && <SSVEPAnalysisTool />}
 
-        {/* Other Modes */}
-        {currentMode !== 'ssvep' && currentMode !== 'browser' && currentMode !== 'edf-viewer' && (
-        <div className={`rounded-2xl shadow-xl border overflow-hidden transition-colors duration-300 ${
-          currentMode === 'developer' 
-            ? 'bg-[var(--dark-card)] border-[var(--dark-border)]' 
-            : 'bg-white border-gray-200'
-        }`}>
-          {/* Tab Navigation */}
-          <div className={`border-b transition-colors duration-300 ${
-            currentMode === 'developer' 
-              ? 'border-[var(--dark-border)] bg-[var(--dark-bg-secondary)]' 
-              : 'border-gray-200 bg-gray-50'
-          }`}>
-            <nav className="flex overflow-x-auto">
-              {currentTabs.map((tab, index) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(index)}
-                  className={`flex-shrink-0 px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                    activeTab === index
-                      ? `border-[var(--gold)] ${
-                          currentMode === 'developer' 
-                            ? 'text-[var(--gold)] bg-[var(--dark-card)]' 
-                            : 'text-[var(--navy)] bg-white'
-                        }`
-                      : `border-transparent ${
-                          currentMode === 'developer' 
-                            ? 'text-[var(--dark-text-secondary)] hover:text-[var(--dark-text)] hover:border-[var(--dark-border)]' 
-                            : 'text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          {/* Tab Content */}
-          <div className="p-8">
-            {currentMode === 'developer' ? (
-              <DeveloperTabContent 
-                tabIndex={activeTab} 
-                tabName={currentTabs[activeTab]} 
+        {/* DISABLED: Developer mode - kept for potential future use */}
+        {false && (
+          <div className="rounded-2xl shadow-xl border overflow-hidden bg-[var(--dark-card)] border-[var(--dark-border)]">
+            <div className="border-b border-[var(--dark-border)] bg-[var(--dark-bg-secondary)]">
+              <nav className="flex overflow-x-auto">
+                {DeveloperTabs.map((tab) => (
+                  <button key={tab} className="flex-shrink-0 px-6 py-4 text-sm font-medium">
+                    {tab}
+                  </button>
+                ))}
+              </nav>
+            </div>
+            <div className="p-8">
+              <DeveloperTabContent
+                tabIndex={activeTab}
+                tabName={DeveloperTabs[activeTab]}
                 isDarkMode={true}
                 uploadedFiles={uploadedFiles}
                 selectedFile={selectedFile}
@@ -236,59 +109,25 @@ export default function Home() {
                 }}
                 onFileSelected={setSelectedFile}
               />
-            ) : (
-              <ExperimentTabContent 
-                tabIndex={activeTab} 
-                onStartExperiment={setRunningExperiment}
-              />
-            )}
+            </div>
           </div>
-        </div>
         )}
 
-        {/* Features Overview (hidden in Browser mode) */}
-        {currentMode !== 'browser' && (
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {currentMode === 'developer' ? (
-              <>
-                <FeatureCard
-                  icon="📊"
-                  title="Real-time Processing"
-                  description="Live EEG signal processing with configurable filters and analysis pipelines."
-                  isDarkMode={true}
-                />
-                <FeatureCard
-                  icon="🧠"
-                  title="Advanced Analytics"
-                  description="Machine learning algorithms for pattern recognition and neural state classification."
-                  isDarkMode={true}
-                />
-                <FeatureCard
-                  icon="📈"
-                  title="Data Visualization"
-                  description="Interactive charts, spectrograms, and topographical brain maps."
-                  isDarkMode={true}
-                />
-              </>
-            ) : (
-              <>
-                <FeatureCard
-                  icon="🎯"
-                  title="Guided Tasks"
-                  description="Structured experiments designed to capture specific neural responses."
-                />
-                <FeatureCard
-                  icon="🎮"
-                  title="Interactive Games"
-                  description="Engaging activities that make participation enjoyable and effective."
-                />
-                <FeatureCard
-                  icon="📱"
-                  title="User-Friendly"
-                  description="Intuitive interface designed for participants of all technical levels."
-                />
-              </>
-            )}
+        {/* DISABLED: Experiment mode - kept for potential future use */}
+        {false && (
+          <div className="rounded-2xl shadow-xl border overflow-hidden bg-white border-gray-200">
+            <div className="border-b border-gray-200 bg-gray-50">
+              <nav className="flex overflow-x-auto">
+                {ExperimentTabs.map((tab) => (
+                  <button key={tab} className="flex-shrink-0 px-6 py-4 text-sm font-medium">
+                    {tab}
+                  </button>
+                ))}
+              </nav>
+            </div>
+            <div className="p-8">
+              <ExperimentTabContent tabIndex={activeTab} onStartExperiment={setRunningExperiment} />
+            </div>
           </div>
         )}
 
@@ -372,6 +211,8 @@ export default function Home() {
           </>
         )}
       </main>
+
+      <AppFooter />
     </div>
   );
 }

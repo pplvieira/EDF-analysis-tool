@@ -3,14 +3,10 @@
 /* eslint-disable @next/next/no-img-element */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  generatePatientReportPDFFile as generatePDFReport, 
-  generatePatientReportDOCXFile as generateDOCXReport 
-} from '../../services/reportService';
 
 // Pyodide types are now in ../types/pyodide.ts
 import type { PyodideInstance } from '../../types/pyodide';
-import { usePyodide } from '../../hooks/usePyodide';
+import { usePyodideContext } from '../../context/PyodideContext';
 import { useEDFFile } from '../../hooks/useEDFFile';
 import { useMultiFileManager } from '../../hooks/useMultiFileManager';
 import { useAnalysis } from '../../hooks/useAnalysis';
@@ -28,8 +24,6 @@ import FileUpload from './FileUpload';
 import MetadataDisplay from './MetadataDisplay';
 import ChannelSelector from './ChannelSelector';
 import MultiFileListPanel from './MultiFileListPanel';
-import PlotSelectionPanel from './PlotSelectionPanel';
-import ReportGenerationPanel from './ReportGenerationPanel';
 
 // Multi-file comparison interfaces
 interface LoadedFile {
@@ -77,7 +71,7 @@ export default function PyodideEDFProcessor() {
     loadingMessage: pyodideLoadingMessage,
     setupPythonEnvironment,
     reloadActiveFile: reloadActiveFileFromHook
-  } = usePyodide();
+  } = usePyodideContext();
   
   // Use EDF file hook for file loading
   const { loadFile: loadEDFFile, convertBdfToEdf: convertBdfToEdfFromHook } = useEDFFile();
@@ -191,11 +185,6 @@ export default function PyodideEDFProcessor() {
     setAnnotationsNeedUpdate,
     clearAnnotations: clearAnnotationsHook
   } = useAnnotations();
-  const [generatingPDF, setGeneratingPDF] = useState<boolean>(false);
-
-  // Plot selection for reports
-  const [selectedPlotsForReport, setSelectedPlotsForReport] = useState<string[]>([]);
-  const [plotSelectionOrder, setPlotSelectionOrder] = useState<string[]>([]);
 
   // Resutil styling toggle
   const [useResutilStyle, setUseResutilStyle] = useState(false);
@@ -1181,81 +1170,6 @@ result_json
     });
   };
 
-  // Plot selection handlers for reports
-  const handlePlotSelection = (plotId: string, selected: boolean) => {
-    if (selected) {
-      setSelectedPlotsForReport(prev => [...prev, plotId]);
-      setPlotSelectionOrder(prev => [...prev, plotId]);
-    } else {
-      setSelectedPlotsForReport(prev => prev.filter(id => id !== plotId));
-      setPlotSelectionOrder(prev => prev.filter(id => id !== plotId));
-    }
-  };
-
-  const movePlotUp = (plotId: string) => {
-    setPlotSelectionOrder(prev => {
-      const index = prev.indexOf(plotId);
-      if (index <= 0) return prev;
-      const newOrder = [...prev];
-      [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
-      return newOrder;
-    });
-  };
-
-  const movePlotDown = (plotId: string) => {
-    setPlotSelectionOrder(prev => {
-      const index = prev.indexOf(plotId);
-      if (index < 0 || index >= prev.length - 1) return prev;
-      const newOrder = [...prev];
-      [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
-      return newOrder;
-    });
-  };
-
-  const generatePatientReport = async () => {
-    if (!pyodideReady || !pyodide || !metadata || !currentFile) {
-      setError('Cannot generate report: File not loaded or Python environment not ready');
-      return;
-    }
-
-    clearMessages();
-    await generatePDFReport({
-      pyodide,
-      metadata,
-      currentFile,
-      analysisResults,
-      selectedChannels,
-      annotations,
-      plotSelectionOrder,
-      onError: setError,
-      onSuccess: setSuccess,
-      onLoadingChange: setGeneratingPDF,
-      onLoadingMessageChange: setLoadingMessage
-    });
-  };
-
-  const generatePatientReportDOCXFile = async () => {
-    if (!pyodideReady || !pyodide || !metadata || !currentFile) {
-      setError('Cannot generate report: File not loaded or Python environment not ready');
-      return;
-    }
-
-    clearMessages();
-    await generateDOCXReport({
-      pyodide,
-      metadata,
-      currentFile,
-      analysisResults,
-      selectedChannels,
-      annotations,
-      plotSelectionOrder,
-      onError: setError,
-      onSuccess: setSuccess,
-      onLoadingChange: setGeneratingPDF,
-      onLoadingMessageChange: setLoadingMessage
-    });
-  };
-
   const renderSSVEPResults = () => {
     if (!ssvepResult) return null;
 
@@ -1354,22 +1268,11 @@ result_json
         {analysisResults.map((result, index) => {
           const resultId = index + 10; // Offset to avoid collision with SSVEP (id 0)
           const isCollapsed = collapsedResults.has(resultId);
-          const isSelected = selectedPlotsForReport.includes((result.id as string) || '');
           
           return (
             <div key={index} id={`analysis-result-${result.id}`} className="mb-6 border rounded-lg">
               <div className="flex justify-between items-center p-3 bg-gray-50 rounded-t-lg">
                 <div className="flex items-center gap-3 flex-1">
-                  {/* Plot selection checkbox */}
-                  {result.plot_base64 && (
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={(e) => handlePlotSelection((result.id as string) || '', e.target.checked)}
-                      className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                      title="Include in report"
-                    />
-                  )}
                 <h4 className="text-md font-semibold capitalize">
                   {result.analysis_type.replace('_', ' ')} Analysis
                   {(result.analysis_type === 'psd' || result.analysis_type === 'snr') && result.parameters?.method && typeof result.parameters.method === 'string' ? (
@@ -2008,7 +1911,7 @@ result_json
                             className="rounded text-blue-600 focus:ring-blue-500"
                           />
                           <span className="text-sm font-medium text-gray-300">
-                            Use Optoceutics custom styling (resutil)
+                            Use custom styling (resutil)
                           </span>
                         </label>
                       </div>
@@ -2302,15 +2205,16 @@ result_json
                   className="w-5 h-5 text-purple-600 rounded focus:ring-2 focus:ring-purple-500"
                 />
                 <label htmlFor="useResutilStyle" className="text-sm font-medium text-gray-700 cursor-pointer">
-                  Use Optoceutics Custom Styling (resutil library)
+                  Use custom styling (resutil library)
                 </label>
               </div>
               <p className="text-xs text-gray-600 mt-2 ml-8">
-                When enabled, all new plots will use custom Optoceutics fonts and color schemes for professional reports.
+                When enabled, all new plots will use custom resutil fonts and color schemes for professional reports.
               </p>
             </div>
 
-            {/* SSVEP Analysis */}
+            {/* HIDDEN: Comprehensive SSVEP analysis - experimental, not finetuned/integrated */}
+            {false && (
             <div className="border-b pb-6 mb-6">
               <h3 className="text-xl font-semibold mb-4">🎯 Comprehensive SSVEP Analysis</h3>
               
@@ -2356,6 +2260,7 @@ result_json
                 Comprehensive SSVEP analysis including 40Hz detection, PCA, SNR calculation, and frequency band analysis
               </p>
             </div>
+            )}
 
             {/* Traditional Analysis Tools */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -3132,133 +3037,6 @@ result_json
             {/* Results */}
             {renderSSVEPResults()}
             {renderAnalysisResults()}
-
-        {/* Plot Selection Panel for Reports */}
-        {plotSelectionOrder.length > 0 && (
-          <div className="bg-white rounded-lg shadow-lg p-6 mt-4">
-            <h3 className="text-lg font-bold mb-4">📊 Selected Plots for Report</h3>
-            <p className="text-gray-600 mb-4 text-sm">
-              Use the buttons below to reorder the plots. They will appear in this order in the generated report.
-            </p>
-            <div className="space-y-2">
-              {plotSelectionOrder.map((plotId, index) => {
-                const result = analysisResults.find(r => (r.id as string) === plotId);
-                if (!result) return null;
-
-                return (
-                  <div key={plotId} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border">
-                    <span className="font-semibold text-gray-700 min-w-[24px]">{index + 1}.</span>
-                    <div className="flex-1">
-                      <span className="font-medium capitalize">
-                        {result.analysis_type.replace('_', ' ')} Analysis
-                      </span>
-                      {result.parameters?.freq_range && Array.isArray(result.parameters.freq_range) && result.parameters.freq_range.length >= 2 ? (
-                        <span className="text-sm text-gray-600 ml-2">
-                          ({String(result.parameters.freq_range[0])}-{String(result.parameters.freq_range[1])} Hz)
-                        </span>
-                      ) : null}
-                      {result.parameters?.fmin && result.parameters?.fmax && typeof result.parameters.fmin === 'number' && typeof result.parameters.fmax === 'number' ? (
-                        <span className="text-sm text-gray-600 ml-2">
-                          ({result.parameters.fmin}-{result.parameters.fmax} Hz)
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => movePlotUp(plotId)}
-                        disabled={index === 0}
-                        className="px-3 py-1 text-sm bg-blue-100 hover:bg-blue-200 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-blue-700 rounded transition-colors"
-                        title="Move up"
-                      >
-                        ▲
-                      </button>
-                      <button
-                        onClick={() => movePlotDown(plotId)}
-                        disabled={index === plotSelectionOrder.length - 1}
-                        className="px-3 py-1 text-sm bg-blue-100 hover:bg-blue-200 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-blue-700 rounded transition-colors"
-                        title="Move down"
-                      >
-                        ▼
-                      </button>
-                      <button
-                        onClick={() => handlePlotSelection(plotId, false)}
-                        className="px-3 py-1 text-sm bg-red-100 hover:bg-red-200 text-red-700 rounded transition-colors"
-                        title="Remove from report"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Generate Patient Report PDF */}
-        {(analysisResults.some(r => r.analysis_type === 'psd') || plotSelectionOrder.length > 0) && (
-          <div className="bg-white rounded-lg shadow-lg p-6 mt-4">
-            <h3 className="text-lg font-bold mb-4">📄 Patient Report Generation</h3>
-            <p className="text-gray-600 mb-4">
-              Generate a comprehensive patient report using your analysis results.
-              {plotSelectionOrder.length > 0 ? (
-                <span className="font-semibold text-blue-700">
-                  {' '}Your report will include {plotSelectionOrder.length} selected plot{plotSelectionOrder.length > 1 ? 's' : ''} in the custom order shown above.
-                </span>
-              ) : (
-                <span>
-                  {' '}Tip: Check the boxes next to plots above to include them in your report with custom ordering.
-                </span>
-              )}
-            </p>
-            <div className="bg-[var(--brand-blue)]/10 border border-[var(--brand-blue)]/30 rounded-lg p-4 mb-4">
-              <h4 className="font-semibold text-brand-navy mb-2">Report will include:</h4>
-              <ul className="list-disc list-inside text-sm text-brand-navy space-y-1">
-                <li>Patient and recording information</li>
-                <li>Selected time frame and analysis parameters</li>
-                {plotSelectionOrder.length > 0 ? (
-                  <li>{plotSelectionOrder.length} selected plot{plotSelectionOrder.length > 1 ? 's' : ''} with captions in custom order</li>
-                ) : (
-                  <li>Most recent PSD analysis plot (default)</li>
-                )}
-                <li>Channel information and annotations</li>
-                <li>Analysis summary</li>
-              </ul>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <button
-                onClick={generatePatientReportDOCXFile}
-                disabled={generatingPDF || !pyodideReady}
-                className="w-full bg-brand-blue hover:opacity-90 disabled:bg-gray-400 disabled:cursor-not-allowed text-white py-3 px-6 rounded-lg text-base font-medium flex items-center justify-center transition-colors shadow-md hover:shadow-lg"
-              >
-                {generatingPDF ? (
-                  <>
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                    Generating DOCX...
-                  </>
-                ) : (
-                  <>
-                    <span className="text-2xl mr-2">📄</span>
-                    Download DOCX (Perfect Formatting)
-                  </>
-                )}
-              </button>
-              <button
-                // onClick={generatePatientReport}
-                disabled={true}
-                className="w-full bg-gray-300 cursor-not-allowed text-gray-500 py-3 px-6 rounded-lg text-base font-medium flex items-center justify-center transition-colors shadow-md"
-              >
-                <span className="text-2xl mr-2">📥</span>
-                <span className="line-through">Generate PDF Report</span>
-                <span className="ml-2 text-xs">(Coming Soon)</span>
-              </button>
-            </div>
-            <p className="text-sm text-gray-600 mt-3">
-              💡 <strong>Tip:</strong> Download DOCX for perfect formatting preservation (headers, footers, fonts).
-              You can convert it to PDF locally using Word or Google Docs.
-            </p>
-          </div>
-        )}
           </div>
         </div>
       </div>

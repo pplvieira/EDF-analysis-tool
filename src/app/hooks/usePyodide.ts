@@ -233,12 +233,12 @@ export function usePyodide(): UsePyodideReturn {
       setLoadingMessage('Comparison PSD module not available');
     }
 
-    // Install resutil for custom Optoceutics plot styling
+    // Install resutil for custom plot styling
     // Multi-stage fallback approach to handle dependency issues
     let resutilInstalled = false;
 
     try {
-      setLoadingMessage('Installing resutil (Optoceutics styling library)...');
+      setLoadingMessage('Installing resutil (plot styling library)...');
       const micropip = pyodideInstance.pyimport('micropip') as {
         install: (packages: string | string[]) => Promise<void>;
       };
@@ -1710,7 +1710,7 @@ def analyze_psd(edf_reader, parameters):
             from resutil import plotlib
             plotlib.set_oc_style()
             plotlib.set_oc_font()
-            print("Applied Optoceutics custom styling to PSD plot (resutil.plotlib)")
+            print("Applied custom styling to PSD plot (resutil.plotlib)")
         except ImportError:
             print("Resutil not available for PSD, using default matplotlib styling")
         except Exception as e:
