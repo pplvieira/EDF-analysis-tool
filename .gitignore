@@ -53,8 +53,11 @@ __pycache__/
 *$py.class
 *.so
 .Python
+backend/
+
+# Cursor
+.cursor
 
 ## trash
---porcelain  findstr resutil -Force -ErrorAction SilentlyContinue
-bject { $_.Name -like tatus }  Remove-Item -Force
-tatus --porcelain  findstr resutil
+Customer Report Template.pdf
+Customer Report Template.docx
